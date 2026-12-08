@@ -4,21 +4,45 @@ import * as React from "react";
 import { Zap } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { CalculatorForm } from "@/components/calculators/treasury-bills/calculator-form";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import {
+  CalculatorForm,
+  type CalcMode,
+} from "@/components/calculators/treasury-bills/calculator-form";
 import { ResultsSection } from "@/components/calculators/treasury-bills/results-section";
+import { PreciseResults } from "@/components/calculators/treasury-bills/precise-results";
 import {
   calculateAllTreasuryBills,
+  calculatePreciseTreasuryBill,
   createDefaultTreasuryBillsInput,
+  createDefaultPreciseTreasuryInput,
   type TreasuryBillsInput,
+  type PreciseTreasuryInput,
 } from "@/lib/calculators/treasury-bills";
 
 export function LetrasTesoroView() {
-  const [input, setInput] = React.useState<TreasuryBillsInput>(
+  const [mode, setMode] = React.useState<CalcMode>("rapido");
+  const [quickInput, setQuickInput] = React.useState<TreasuryBillsInput>(
     createDefaultTreasuryBillsInput()
   );
+  const [preciseInput, setPreciseInput] = React.useState<PreciseTreasuryInput>(
+    createDefaultPreciseTreasuryInput()
+  );
 
-  const results = React.useMemo(() => calculateAllTreasuryBills(input), [input]);
+  const quickResults = React.useMemo(
+    () => calculateAllTreasuryBills(quickInput),
+    [quickInput]
+  );
+  const preciseResult = React.useMemo(
+    () => calculatePreciseTreasuryBill(preciseInput),
+    [preciseInput]
+  );
 
   return (
     <div className="pb-20">
@@ -35,10 +59,16 @@ export function LetrasTesoroView() {
             Letras del Tesoro, plazo a plazo
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground sm:text-base">
-            Introduce el capital que quieres destinar y compara de un
-            vistazo los 4 plazos habituales (3, 6, 9 y 12 meses): nº de
-            letras, capital invertido, sobrante (interés bruto), coste real
-            de adquisición y rentabilidad bruta.
+            Dos formas de calcular: el{" "}
+            <strong className="font-semibold text-foreground">
+              cálculo rápido
+            </strong>{" "}
+            compara los 4 plazos habituales con la TIR de subasta; el{" "}
+            <strong className="font-semibold text-foreground">
+              cálculo preciso
+            </strong>{" "}
+            aplica la fórmula oficial del Banco de España (ACTUAL/360) con
+            fechas exactas de emisión y amortización.
           </p>
         </section>
 
@@ -52,16 +82,40 @@ export function LetrasTesoroView() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <CalculatorForm input={input} onChange={setInput} />
+              <CalculatorForm
+                mode={mode}
+                onModeChange={setMode}
+                quickInput={quickInput}
+                onQuickChange={setQuickInput}
+                preciseInput={preciseInput}
+                onPreciseChange={setPreciseInput}
+              />
             </CardContent>
           </Card>
 
           <Card className="animate-fade-up" style={{ animationDelay: "80ms" }}>
             <CardHeader>
-              <CardTitle>Comparativa por plazo</CardTitle>
+              <CardTitle>
+                {mode === "rapido"
+                  ? "Comparativa por plazo"
+                  : "Resultado del cálculo preciso"}
+              </CardTitle>
+              {mode === "preciso" ? (
+                <CardDescription>
+                  Valor efectivo y precio unitario según convención ACTUAL/360
+                  del Banco de España.
+                </CardDescription>
+              ) : null}
             </CardHeader>
             <CardContent>
-              <ResultsSection results={results} />
+              {mode === "rapido" ? (
+                <ResultsSection results={quickResults} />
+              ) : (
+                <PreciseResults
+                  input={preciseInput}
+                  result={preciseResult}
+                />
+              )}
             </CardContent>
           </Card>
         </section>
